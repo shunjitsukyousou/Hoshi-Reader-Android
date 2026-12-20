@@ -297,6 +297,10 @@ button.button-slot:disabled {
     padding: 4px 4px;
 }
 
+/* JLPT / HSK level of the word, in the level's colour. */
+.frequency-group.word-level { border-color: var(--word-level-color); }
+.word-level .frequency-dict-label { background-color: var(--word-level-color); color: #111; font-weight: 600; }
+
 hr {
     border: none;
     border-top: 1px solid rgba(128, 128, 128, 0.4);

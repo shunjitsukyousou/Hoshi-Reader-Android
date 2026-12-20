@@ -1599,8 +1599,30 @@ function createTranscriptionGroup(transcriptionData) {
     return container;
 }
 
+// JLPT (Japanese) and HSK (Chinese) word levels: entry.levels has the level of each list that has
+// the word ({ ja: 3, zh: 2 }); the popup shows the one of its content language (window.hoshiLevelLanguage).
+const WORD_LEVELS = {
+    ja: { list: 'JLPT', names: ['N5', 'N4', 'N3', 'N2', 'N1'] },
+    zh: { list: 'HSK', names: ['1', '2', '3', '4', '5', '6', '7–9'] },
+};
+const WORD_LEVEL_COLORS = ['#f4846f', '#5fbfad', '#f3c768', '#4a86c5', '#a98cc0', '#d8c09a', '#b0b0b0'];
+
+function createLevelTag(entry) {
+    const lang = window.hoshiLevelLanguage;
+    const level = entry?.levels?.[lang];
+    const info = WORD_LEVELS[lang];
+    if (!level || !info) return null;
+    const tag = el('span', { className: 'frequency-group word-level', 'data-details': info.list }, [
+        el('span', { className: 'frequency-dict-label', textContent: info.list }),
+        el('span', { className: 'frequency-values', textContent: info.names[level - 1] ?? String(level) })
+    ]);
+    tag.style.setProperty('--word-level-color', WORD_LEVEL_COLORS[level - 1] ?? '#b0b0b0');
+    return tag;
+}
+
 function createTags(entry) {
     const { deinflectionTraceRows, frequencies, pitches, reading, expression } = entry;
+    const levelTag = createLevelTag(entry);
     const traceRows = (deinflectionTraceRows || []).filter(row => row?.length);
     const hasDeinflection = traceRows.length;
     const hasFrequencies = frequencies?.length;
@@ -1609,11 +1631,17 @@ function createTags(entry) {
     const hasPitches = pitchGroups.length;
     const hasTranscriptions = transcriptionGroups.length;
 
-    if (!hasDeinflection && !hasFrequencies && !hasPitches && !hasTranscriptions && !window.showExpressionTags) {
+    if (!hasDeinflection && !hasFrequencies && !hasPitches && !hasTranscriptions && !levelTag && !window.showExpressionTags) {
         return null;
     }
 
     const container = el('div', { className: 'entry-tags' });
+
+    if (levelTag) {
+        const levelRow = el('div', { className: 'tag-row' });
+        levelRow.appendChild(levelTag);
+        container.appendChild(levelRow);
+    }
 
     if (window.showExpressionTags) {
         const exprRow = el('div', { className: 'tag-row expr-tag-row' });

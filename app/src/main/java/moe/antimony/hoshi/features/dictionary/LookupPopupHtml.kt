@@ -117,7 +117,7 @@ internal object LookupPopupHtml {
         val selectionJs = assets?.let { """<script>${it.selectionJs}</script>""" }
             ?: """<script src="$PopupAssetBaseUrl/selection.js"></script>"""
         val selectionLanguageId = JsonPrimitive(contentLanguageProfile.dictionaryLanguageId)
-        val selectionConfigureJs = """<script>window.hoshiSelection?.configure?.({ language: $selectionLanguageId });</script>"""
+        val selectionConfigureJs = """<script>window.hoshiSelection?.configure?.({ language: $selectionLanguageId }); window.hoshiLevelLanguage = $selectionLanguageId;</script>"""
         val popupJs = assets?.let { """<script>${it.popupJs}</script>""" }
             ?: """<script src="$PopupAssetBaseUrl/popup.js"></script>"""
         val popupGesturesJs = assets
@@ -494,6 +494,7 @@ internal object LookupPopupHtml {
         put("expression", term.expression)
         put("reading", term.reading)
         put("matched", matched)
+        moe.antimony.hoshi.features.levels.WordLevels.levelsJson(term.expression)?.let { put("levels", it) }
         putJsonArray("deinflectionTraceRows") {
             traceCandidates.sortedForDisplay().forEach { candidate ->
                 add(

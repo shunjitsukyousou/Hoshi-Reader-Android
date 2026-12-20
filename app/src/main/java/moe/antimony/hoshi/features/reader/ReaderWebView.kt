@@ -79,6 +79,7 @@ import moe.antimony.hoshi.R
 import moe.antimony.hoshi.ui.ErrorDetailsText
 import moe.antimony.hoshi.ui.withErrorDetails
 import moe.antimony.hoshi.content.ContentLanguageProfile
+import moe.antimony.hoshi.features.levels.BookLevels
 import moe.antimony.hoshi.epub.BookEntry
 import moe.antimony.hoshi.epub.EpubBook
 import moe.antimony.hoshi.epub.HighlightColor
@@ -295,6 +296,24 @@ fun ReaderWebView(
                 dictionaryRepository.ensureLookupQueryReady()
                 dictionaryRepository.dictionaryStyles()
             }.getOrDefault(emptyMap())
+        }
+    }
+    // The book's JLPT/HSK level, worked out once in the background with the reader's dictionaries.
+    LaunchedEffect(book, bookRoot, contentLanguageProfile.dictionaryLanguageId) {
+        val folder = bookRoot?.name ?: return@LaunchedEffect
+        delay(3_000)
+        withContext(Dispatchers.Default) {
+            try {
+                BookLevels.ensure(folder, book, contentLanguageProfile.dictionaryLanguageId) { text ->
+                    dictionaryRepository.lookup(text, maxResults = 1, scanLength = 16).firstOrNull()
+                        ?.takeIf { it.matched.isNotEmpty() }
+                        ?.let { it.matched.length to it.term.expression }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // No level for this book (no dictionaries yet, or a book that can't be read): try again next time.
+            }
         }
     }
     LaunchedEffect(audioSettingsRepository) {

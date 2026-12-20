@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -156,6 +157,8 @@ import kotlinx.coroutines.withContext
 import moe.antimony.hoshi.LocalHoshiUiDependencies
 import moe.antimony.hoshi.R
 import moe.antimony.hoshi.content.ContentLanguageProfile
+import moe.antimony.hoshi.features.levels.BookLevels
+import moe.antimony.hoshi.features.levels.LevelList
 import moe.antimony.hoshi.epub.BookEntry
 import moe.antimony.hoshi.epub.BookEpubFile
 import moe.antimony.hoshi.epub.BookShelf
@@ -1831,6 +1834,7 @@ private fun BookGridCell(
                 cloudOnly = entry.metadata.epub == null, archived = entry.metadata.epubRemoved,
                 maxLines = if (downloadProgress == null) 2 else 1,
             )
+            BookLevelLabel(entry)
             if (listLayout && !entry.metadata.author.isNullOrBlank()) {
                 val surfaces = hoshiSurfaces
                 Text(
@@ -1846,6 +1850,25 @@ private fun BookGridCell(
             }
         },
     )
+}
+
+/** The book's estimated JLPT or HSK level (features/levels), once the reader has worked it out. */
+@Composable
+private fun BookLevelLabel(entry: BookEntry) {
+    val levels by BookLevels.levels.collectAsStateWithLifecycle()
+    val level = levels[entry.root.name] ?: return
+    val list = level.levelList ?: return
+    val color = Color(list.bands.getOrNull(level.band - 1)?.second ?: 0xFFB0B0B0)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).background(color, CircleShape))
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = if (list == LevelList.Jlpt) "JLPT ${level.label}" else level.label,
+            style = MaterialTheme.typography.labelMedium,
+            color = hoshiSurfaces.muted,
+            maxLines = 1,
+        )
+    }
 }
 
 @Composable

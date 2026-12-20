@@ -1,5 +1,7 @@
 package moe.antimony.hoshi
 
+import moe.antimony.hoshi.features.levels.BookLevels
+import moe.antimony.hoshi.features.levels.WordLevels
 import android.app.Application
 import android.content.Context
 import androidx.hilt.work.HiltWorkerFactory
@@ -55,6 +57,8 @@ class HoshiApplication : Application(), Configuration.Provider, SingletonImageLo
     override fun onCreate() {
         super.onCreate()
         installCrashDiagnostics(this, diagnosticEnvironment)
+        WordLevels.init(this)
+        applicationScope.launch(ioDispatcher) { BookLevels.init(this@HoshiApplication) }
         applicationScope.launch(ioDispatcher) { diagnosticEnvironment.initialize() }
         nonfatalDiagnosticsLogger.start()
         applicationScope.launch { webViewDebuggingSettings.initialize() }
