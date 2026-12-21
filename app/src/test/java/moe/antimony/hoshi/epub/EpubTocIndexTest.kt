@@ -52,6 +52,40 @@ class EpubTocIndexTest {
     }
 
     @Test
+    fun contentsAddsHeadedChaptersThatTheTocSkipsInSpineOrder() {
+        val original = book(listOf("a.xhtml", "b.xhtml", "c.xhtml", "d.xhtml", "e.xhtml"))
+        val chapters = original.chapters.mapIndexed { index, chapter ->
+            chapter.copy(heading = listOf(null, "Interlude", null, null, "Afterword")[index])
+        }
+        val toc = listOf(
+            EpubTocItem("Part", "a.xhtml", children = listOf(EpubTocItem("One", "a.xhtml#part"))),
+            EpubTocItem("Two", "d.xhtml"),
+        )
+
+        assertEquals(
+            listOf(
+                EpubContentsEntry("Part", 0, null, 0, 0),
+                EpubContentsEntry("One", 0, "part", 2, 1),
+                EpubContentsEntry("Interlude", 1, null, 10, 0),
+                EpubContentsEntry("Two", 3, null, 30, 0),
+                EpubContentsEntry("Afterword", 4, null, 40, 0),
+            ),
+            original.copy(chapters = chapters, toc = toc).contentsEntries,
+        )
+        assertEquals(
+            listOf("a", "Interlude", "c", "d", "Afterword"),
+            original.copy(chapters = chapters, toc = emptyList()).contentsEntries.map { it.label },
+        )
+    }
+
+    @Test
+    fun firstHeadingTextOmitsRubyReadings() {
+        assertEquals("序章 夜", firstHeadingText("<body><p>x</p><h1 id=\"a\">序章\n<ruby>夜<rt>よる</rt></ruby></h1><h2>Later</h2></body>"))
+        assertEquals(null, firstHeadingText("<html><head><title>T</title></head><body><hr/><p>No heading</p></body></html>"))
+        assertEquals(null, firstHeadingText("<body><h3>  </h3></body>"))
+    }
+
+    @Test
     fun matchingKeepsTheFirstSpineCandidateEvenBeforeAnExactMatch() {
         val book = book(listOf("one.xhtml", "Text/one.xhtml", "Other/one.xhtml"))
 

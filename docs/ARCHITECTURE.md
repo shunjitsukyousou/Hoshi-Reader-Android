@@ -417,7 +417,9 @@ Validation guidance and failure injection methods are in
   preferred cover is unusable. The existing cover-ID heuristic applies only
   without explicit candidates; body illustrations are never promoted to covers.
   EPUB 3 TOC labels keep nested base text and omit ruby readings and fallback
-  parentheses. The Kotlin parser recognizes EPUB 2 guide TOCs even when the
+  parentheses.
+  Spine chapters that no TOC link resolves to carry their first heading, read
+  at parse time; Contents adds the headed ones in spine order. The Kotlin parser recognizes EPUB 2 guide TOCs even when the
   container or package XML starts with whitespace before its declaration.
   Parsing unwraps only lossless single-raster SVG covers and preserves complex
   SVGs when no declared bitmap is usable.

@@ -92,6 +92,7 @@ Release notes before v1.3.0 are in [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md).
 - In Audiobook Resources, tap **Transcription** or **Subtitles** to switch matching methods. Swiping still moves between the main audiobook tabs.
 - Audiobook and text-to-speech players emphasize play and pause between two smaller skip controls. Long text-to-speech titles wrap across the card. When narration starts, a replay button appears beside the current sentence without shifting the controls. The player card, current chapter and playback errors use distinct theme colors.
 - Tap or drag anywhere on the audiobook timeline to seek. The played portion forms a wave during playback and flattens in place when you pause or drag. In E-ink mode, the wave stays still as the handle advances.
+- **Contents** lists chapters that the book's table of contents leaves out, named by their first heading, and names chapters by their heading instead of their file name when a book has no table of contents.
 - In **Contents**, the title has its own row above the book and chapter progress, with a curved arrow beside search to jump to a word or character.
 - Contents and Audiobook highlight the current chapter in shorter rows that let long titles wrap, and audiobook rows show the start time.
 - On any **Contents** tab, tap the magnifying glass to search at the top of the panel, × to clear the query and results, or the back arrow to return to your previous position.
