@@ -208,6 +208,24 @@ class EpubBookParserTest {
     }
 
     @Test
+    fun contentsNamesChaptersWithoutTocByTheirFirstHeading() {
+        val root = tempFolder.newFolder("headings-without-toc")
+        writeMinimalExtractedEpub(
+            root,
+            firstChapterHtml = "<html><body><p>Cover</p></body></html>",
+            secondChapterHtml = "<html><body><H2 class=\"title\">第一章　<ruby>始<rp>(</rp><rt>はじ</rt><rp>)</rp></ruby>まり</H2></body></html>",
+        )
+
+        val parsed = parser().parseExtracted(root)
+        val cached = parser().parseExtracted(root, cachedBookInfo = parsed.bookInfo)
+
+        for (book in listOf(parsed, cached)) {
+            assertEquals(listOf(null, "第一章\u3000始まり"), book.chapters.map { it.heading })
+            assertEquals(listOf("chapter-1", "第一章\u3000始まり"), book.contentsEntries.map { it.label })
+        }
+    }
+
+    @Test
     fun resolvesEpub3TocHrefsRelativeToNestedNavigationDocument() {
         val root = tempFolder.newFolder("nested-epub3-navigation")
         writeNestedEpub3NavigationFixture(root)

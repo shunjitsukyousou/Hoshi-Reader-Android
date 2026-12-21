@@ -13,6 +13,7 @@ import javax.inject.Inject
 import javax.xml.parsers.DocumentBuilder
 import javax.xml.parsers.DocumentBuilderFactory
 import moe.antimony.hoshi.di.CacheDir
+import org.jsoup.Jsoup
 import org.w3c.dom.Document
 
 // rbook can read package metadata directly from the ZIP without extracting the reader's resources.
@@ -69,6 +70,8 @@ data class EpubChapter(
     val properties: String? = null,
     val isGuideToc: Boolean = false,
     val originalHref: String? = null,
+    // The first heading of a chapter that the TOC does not list.
+    val heading: String? = null,
 )
 
 data class EpubTocItem(
@@ -212,7 +215,7 @@ class EpubBookParser internal constructor(
                 val source = requireNotNull(root.canonicalFile.safeChildFile(chapter.href)) { "Chapter path escapes EPUB root: ${chapter.href}" }
                 chapter.copy(html = source.readText())
             }
-        }
+        }.withUnlistedHeadings(tocItems, root)
 
         val resources = manifest.values.mapNotNull { manifestItem ->
             val href = contentDirectoryPrefix.resolveManifestHref(manifestItem.href)
@@ -254,6 +257,40 @@ class EpubBookParser internal constructor(
         return unsupportedSvg
     }
 }
+
+// Contents lists chapters that the TOC skips by their first heading.
+// Only those chapters are read, so a book with a full TOC reads no extra files.
+private fun List<EpubChapter>.withUnlistedHeadings(toc: List<EpubTocItem>, root: File): List<EpubChapter> {
+    val index = EpubTocHrefIndex(this)
+    val listed = HashSet<Int>()
+    fun visit(item: EpubTocItem) {
+        item.href?.let(index::chapterIndex)?.let(listed::add)
+        item.children.forEach(::visit)
+    }
+    toc.forEach(::visit)
+    if (listed.size == size) return this
+    val canonicalRoot = root.canonicalFile
+    return mapIndexed { chapterIndex, chapter ->
+        if (chapterIndex in listed) chapter else chapter.copy(heading = chapter.readFirstHeading(canonicalRoot))
+    }
+}
+
+private val firstHeadingPattern = Regex(
+    "<h([1-6])\\b[^>]*>(.*?)</h\\1\\s*>",
+    setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+)
+
+// The heading text keeps ruby base text and omits ruby readings, like TOC labels.
+internal fun firstHeadingText(html: String): String? {
+    val inner = firstHeadingPattern.find(html)?.groupValues?.get(2) ?: return null
+    val fragment = Jsoup.parseBodyFragment(inner)
+    fragment.select("rt, rp").remove()
+    return fragment.text().trim().takeIf { it.isNotEmpty() }
+}
+
+private fun EpubChapter.readFirstHeading(root: File): String? = runCatching {
+    firstHeadingText(html.ifEmpty { root.safeChildFile(href)?.takeIf(File::isFile)?.readText().orEmpty() })
+}.getOrNull()
 
 private fun ManifestItem.readerFallback(manifest: Map<String, ManifestItem>): ManifestItem? {
     var item = this
