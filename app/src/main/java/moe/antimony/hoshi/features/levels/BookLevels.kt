@@ -7,6 +7,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.yield
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -40,13 +44,28 @@ internal data class BookLevel(
 internal object BookLevels {
     const val Version = 1
     /** Characters of the book read for the estimate, spread over its chapters. */
-    private const val SampleCharacters = 30_000
+    private const val SampleCharacters = 12_000
     private val json = Json { ignoreUnknownKeys = true }
 
     private var store: File? = null
     private val state = MutableStateFlow<Map<String, BookLevel>>(emptyMap())
     /** Book folder name -> its level. */
     val levels: StateFlow<Map<String, BookLevel>> = state.asStateFlow()
+
+    // The estimate runs on its own, so leaving the reader before it ends doesn't throw it away.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val running = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /** Starts working out the book's level in the background, unless it is known or already running. */
+    fun request(bookFolder: String, book: EpubBook, languageId: String, lookup: (String) -> Pair<Int, String>?) {
+        val list = WordLevels.listFor(languageId) ?: return
+        val had = state.value[bookFolder]
+        if (had != null && had.version == Version && had.list == list.name) return
+        if (!running.add(bookFolder)) return
+        scope.launch {
+            try { ensure(bookFolder, book, languageId, lookup) } catch (_: Exception) { } finally { running.remove(bookFolder) }
+        }
+    }
 
     fun init(context: Context) {
         val file = File(context.filesDir, "book-levels.json")

@@ -298,22 +298,15 @@ fun ReaderWebView(
             }.getOrDefault(emptyMap())
         }
     }
-    // The book's JLPT/HSK level, worked out once in the background with the reader's dictionaries.
+    // The book's JLPT/HSK level, worked out once in the background with the reader's dictionaries
+    // (it goes on after the reader closes: BookLevels has its own scope).
     LaunchedEffect(book, bookRoot, contentLanguageProfile.dictionaryLanguageId) {
         val folder = bookRoot?.name ?: return@LaunchedEffect
         delay(3_000)
-        withContext(Dispatchers.Default) {
-            try {
-                BookLevels.ensure(folder, book, contentLanguageProfile.dictionaryLanguageId) { text ->
-                    dictionaryRepository.lookup(text, maxResults = 1, scanLength = 16).firstOrNull()
-                        ?.takeIf { it.matched.isNotEmpty() }
-                        ?.let { it.matched.length to it.term.expression }
-                }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // No level for this book (no dictionaries yet, or a book that can't be read): try again next time.
-            }
+        BookLevels.request(folder, book, contentLanguageProfile.dictionaryLanguageId) { text ->
+            dictionaryRepository.lookup(text, maxResults = 1, scanLength = 16).firstOrNull()
+                ?.takeIf { it.matched.isNotEmpty() }
+                ?.let { it.matched.length to it.term.expression }
         }
     }
     LaunchedEffect(audioSettingsRepository) {
